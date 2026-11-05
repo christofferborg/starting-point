@@ -1,0 +1,13 @@
+# IntelliJ IDEA
+.idea/
+*.iml
+
+# Maven
+**/target/
+
+# macOS
+.DS_Store
+
+# Environment files
+.env
+.env.*
