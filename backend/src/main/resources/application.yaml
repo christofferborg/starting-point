@@ -1,3 +1,7 @@
 spring:
   application:
     name: backend
+  servlet:
+    multipart:
+      max-file-size: 750MB
+      max-request-size: 750MB
