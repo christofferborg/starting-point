@@ -30,4 +30,18 @@ class UploadServiceTest {
         }
     }
 
+    @Test void shouldIgnoreNonWavFiles() throws IOException {
+        MockMultipartFile zipFile = zipWith("notes.txt");
+        UploadService uploadService = new UploadService();
+
+        assertDoesNotThrow(() -> uploadService.validateZip(zipFile));
+    }
+
+    @Test void shouldIgnoreMacMetadataInFolder() throws IOException {
+        MockMultipartFile zipFile = zipWith("__MACOSX/._Kick.wav");
+        UploadService uploadService = new UploadService();
+
+        assertDoesNotThrow(() -> uploadService.validateZip(zipFile));
+    }
+
 }
