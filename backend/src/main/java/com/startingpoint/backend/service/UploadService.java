@@ -3,6 +3,10 @@ package com.startingpoint.backend.service;
 import org.springframework.stereotype.Service;
 import org.springframework.web.multipart.MultipartFile;
 
+import javax.sound.sampled.AudioFormat;
+import javax.sound.sampled.AudioSystem;
+import javax.sound.sampled.UnsupportedAudioFileException;
+import java.io.BufferedInputStream;
 import java.io.IOException;
 import java.util.zip.ZipEntry;
 import java.util.zip.ZipInputStream;
@@ -25,13 +29,34 @@ public class UploadService {
                         throw new IllegalArgumentException(
                                 "The file " + name + " is inside a folder. Put all wav-files directly in the zip-file");
                     }
-
+                    checkWavFormat(name, zip);
                 }
                 entry = zip.getNextEntry();
             }
 
         }
 
+    }
+
+    private void checkWavFormat(String name, ZipInputStream zip) throws IOException {
+        AudioFormat format;
+        try {
+            format = AudioSystem.getAudioFileFormat(new BufferedInputStream(zip)).getFormat();
+        } catch (UnsupportedAudioFileException e) {
+            throw new IllegalArgumentException("The file " + name + " is not a readable WAV file.");
+        }
+
+        if (format.getChannels() != 1) {
+            throw new IllegalArgumentException("The file " + name + " must be mono.");
+        }
+
+        if (format.getSampleSizeInBits() != 24 && format.getSampleSizeInBits() != 16) {
+            throw new IllegalArgumentException("The file " + name + " must be 24-bit or 16-bit.");
+        }
+
+        if (format.getSampleRate() != 48000 && format.getSampleRate() != 44100) {
+            throw new IllegalArgumentException("The file " + name + " must be 48 or 44.1 kHz.");
+        }
     }
 
     private boolean shouldIgnore(String name) {
