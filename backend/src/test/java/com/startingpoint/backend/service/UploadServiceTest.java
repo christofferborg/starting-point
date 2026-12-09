@@ -10,6 +10,8 @@ import javax.sound.sampled.AudioSystem;
 import java.io.ByteArrayInputStream;
 import java.io.ByteArrayOutputStream;
 import java.io.IOException;
+import java.util.List;
+import java.util.Map;
 import java.util.zip.ZipEntry;
 import java.util.zip.ZipOutputStream;
 
@@ -25,43 +27,27 @@ class UploadServiceTest {
         assertThrows(IllegalArgumentException.class, () -> uploadService.validateZip(zipFile));
     }
 
-    private MockMultipartFile zipWith(String entryName) throws IOException {
-        return zipWith(entryName, new byte[] {1, 2, 3});
-    }
-
-    private MockMultipartFile zipWith(String entryName, byte[] content) throws IOException {
-        ByteArrayOutputStream recording = new ByteArrayOutputStream();
-        try (ZipOutputStream zip = new ZipOutputStream(recording)) {
-            zip.putNextEntry(new ZipEntry(entryName));
-            zip.write(content);
-            zip.closeEntry();
-        }
-        return new MockMultipartFile("file", "test.zip", "application/zip", recording.toByteArray());
-    }
-
-    @Test void shouldIgnoreNonWavFiles() throws IOException {
-        MockMultipartFile zipFile = zipWith("notes.txt");
+    @Test
+    void shouldIgnoreNonWavFiles() throws IOException {
+        MockMultipartFile zipFile = zipWithFiles(Map.of(
+                "Kick.wav", wavBytes(48000, 24, 1),
+                "notes.txt", new byte[] {1, 2, 3}));
         UploadService uploadService = new UploadService();
 
-        assertDoesNotThrow(() -> uploadService.validateZip(zipFile));
-    }
+        List<String> files = uploadService.validateZip(zipFile);
 
-    private byte[] wavBytes(float sampleRate, int bits, int channels) throws IOException {
-        AudioFormat format = new AudioFormat(sampleRate, bits, channels, true, false);
-        int frameSize = bits / 8 * channels;
-        byte[] silence = new byte[frameSize * 100];
-        AudioInputStream audio = new AudioInputStream(
-                new ByteArrayInputStream(silence), format, 100);
-        ByteArrayOutputStream out = new ByteArrayOutputStream();
-        AudioSystem.write(audio, AudioFileFormat.Type.WAVE, out);
-        return out.toByteArray();
+        assertEquals(List.of("Kick.wav"), files);
     }
 
     @Test void shouldIgnoreMacMetadataInFolder() throws IOException {
-        MockMultipartFile zipFile = zipWith("__MACOSX/._Kick.wav");
+        MockMultipartFile zipFile = zipWithFiles(Map.of(
+                "Kick.wav", wavBytes(48000, 24, 1),
+                "__MACOSX/._Kick.wav", new byte[] {1, 2, 3}));
         UploadService uploadService = new UploadService();
 
-        assertDoesNotThrow(() -> uploadService.validateZip(zipFile));
+        List<String> files = uploadService.validateZip(zipFile);
+
+        assertEquals(List.of("Kick.wav"), files);
     }
 
     @Test
@@ -102,6 +88,60 @@ class UploadServiceTest {
         UploadService uploadService = new UploadService();
 
         assertThrows(IllegalArgumentException.class, () -> uploadService.validateZip(zipFile));
+    }
+
+    @Test
+    void shouldReturnNamesOfAcceptedWavFiles() throws IOException {
+        MockMultipartFile zipFile = zipWith("Kick.wav", wavBytes(48000, 24, 1));
+        UploadService uploadService = new UploadService();
+
+        List<String> files = uploadService.validateZip(zipFile);
+
+        assertEquals(List.of("Kick.wav"), files);
+    }
+
+    @Test void shouldRejectZipWithoutAudioFiles() throws IOException {
+        MockMultipartFile zipFile = zipWith("notes.txt");
+        UploadService uploadService = new UploadService();
+
+        assertThrows(IllegalArgumentException.class, () -> uploadService.validateZip(zipFile));
+    }
+
+    private byte[] wavBytes(float sampleRate, int bits, int channels) throws IOException {
+        AudioFormat format = new AudioFormat(sampleRate, bits, channels, true, false);
+        int frameSize = bits / 8 * channels;
+        byte[] silence = new byte[frameSize * 100];
+        AudioInputStream audio = new AudioInputStream(
+                new ByteArrayInputStream(silence), format, 100);
+        ByteArrayOutputStream out = new ByteArrayOutputStream();
+        AudioSystem.write(audio, AudioFileFormat.Type.WAVE, out);
+        return out.toByteArray();
+    }
+
+    private MockMultipartFile zipWith(String entryName) throws IOException {
+        return zipWith(entryName, new byte[] {1, 2, 3});
+    }
+
+    private MockMultipartFile zipWith(String entryName, byte[] content) throws IOException {
+        ByteArrayOutputStream recording = new ByteArrayOutputStream();
+        try (ZipOutputStream zip = new ZipOutputStream(recording)) {
+            zip.putNextEntry(new ZipEntry(entryName));
+            zip.write(content);
+            zip.closeEntry();
+        }
+        return new MockMultipartFile("file", "test.zip", "application/zip", recording.toByteArray());
+    }
+
+    private MockMultipartFile zipWithFiles(Map<String, byte[]> files) throws IOException {
+        ByteArrayOutputStream recording = new ByteArrayOutputStream();
+        try (ZipOutputStream zip = new ZipOutputStream(recording)) {
+            for (Map.Entry<String, byte[]> file : files.entrySet()) {
+                zip.putNextEntry(new ZipEntry(file.getKey()));
+                zip.write(file.getValue());
+                zip.closeEntry();
+            }
+        }
+        return new MockMultipartFile("file", "test.zip", "application/zip", recording.toByteArray());
     }
 
 }

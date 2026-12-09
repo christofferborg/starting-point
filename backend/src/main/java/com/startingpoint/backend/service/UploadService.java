@@ -8,17 +8,19 @@ import javax.sound.sampled.AudioSystem;
 import javax.sound.sampled.UnsupportedAudioFileException;
 import java.io.BufferedInputStream;
 import java.io.IOException;
+import java.util.ArrayList;
+import java.util.List;
 import java.util.zip.ZipEntry;
 import java.util.zip.ZipInputStream;
 
 @Service
 public class UploadService {
 
-    void validateZip(MultipartFile file) throws IOException {
+    List<String> validateZip(MultipartFile file) throws IOException {
         if (file.isEmpty()) {
             throw new IllegalArgumentException("The uploaded file is empty.");
         }
-
+        List<String> acceptedFiles = new ArrayList<>();
         try (ZipInputStream zip = new ZipInputStream(file.getInputStream())) {
             ZipEntry entry = zip.getNextEntry();
             while (entry != null) {
@@ -27,15 +29,20 @@ public class UploadService {
                 if (!shouldIgnore(name)) {
                     if (name.contains("/")) {
                         throw new IllegalArgumentException(
-                                "The file " + name + " is inside a folder. Put all wav-files directly in the zip-file");
+                                "The file " + name + " is inside a folder. Put all WAV-files directly in the ZIP-file.");
                     }
                     checkWavFormat(name, zip);
+                    acceptedFiles.add(name);
                 }
                 entry = zip.getNextEntry();
             }
 
         }
-
+        if (acceptedFiles.isEmpty()) {
+            throw new IllegalArgumentException(
+                    "The ZIP-file contains no WAV-files.");
+        }
+        return acceptedFiles;
     }
 
     private void checkWavFormat(String name, ZipInputStream zip) throws IOException {
@@ -43,7 +50,7 @@ public class UploadService {
         try {
             format = AudioSystem.getAudioFileFormat(new BufferedInputStream(zip)).getFormat();
         } catch (UnsupportedAudioFileException e) {
-            throw new IllegalArgumentException("The file " + name + " is not a readable WAV file.");
+            throw new IllegalArgumentException("The file " + name + " is not a readable WAV-file.");
         }
 
         if (format.getChannels() != 1) {
