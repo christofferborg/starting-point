@@ -3,16 +3,15 @@ package com.startingpoint.backend.controller;
 import com.startingpoint.backend.model.UploadResponse;
 import com.startingpoint.backend.service.UploadService;
 import org.springframework.beans.factory.annotation.Value;
-import org.springframework.web.bind.annotation.PostMapping;
-import org.springframework.web.bind.annotation.RequestMapping;
-import org.springframework.web.bind.annotation.RequestParam;
-import org.springframework.web.bind.annotation.RestController;
+import org.springframework.http.ResponseEntity;
+import org.springframework.web.bind.annotation.*;
 import org.springframework.web.multipart.MultipartFile;
 
 import java.io.IOException;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.util.List;
+import java.util.Map;
 import java.util.UUID;
 
 @RestController
@@ -39,5 +38,11 @@ public class UploadController {
         uploadService.saveFiles(file, files, inputDir);
 
         return new UploadResponse(uploadId, files);
+    }
+
+    @ExceptionHandler(IllegalArgumentException.class)
+    public ResponseEntity<Map<String, String>> handleInvalidUpload(IllegalArgumentException e) {
+        return ResponseEntity.badRequest()
+                .body(Map.of("error", "INVALID_UPLOAD", "message", e.getMessage()));
     }
 }
