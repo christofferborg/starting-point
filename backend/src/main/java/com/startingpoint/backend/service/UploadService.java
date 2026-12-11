@@ -8,6 +8,8 @@ import javax.sound.sampled.AudioSystem;
 import javax.sound.sampled.UnsupportedAudioFileException;
 import java.io.BufferedInputStream;
 import java.io.IOException;
+import java.nio.file.Files;
+import java.nio.file.Path;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.zip.ZipEntry;
@@ -43,6 +45,19 @@ public class UploadService {
                     "The ZIP-file contains no WAV-files.");
         }
         return acceptedFiles;
+    }
+
+    void saveFiles(MultipartFile file, List<String> names, Path targetDir) throws IOException {
+        try (ZipInputStream zip = new ZipInputStream(file.getInputStream())) {
+            ZipEntry entry = zip.getNextEntry();
+            while (entry != null) {
+                String name = entry.getName();
+                if (names.contains(name)) {
+                    Files.copy(zip, targetDir.resolve(name));
+                }
+                entry = zip.getNextEntry();
+            }
+        }
     }
 
     private void checkWavFormat(String name, ZipInputStream zip) throws IOException {

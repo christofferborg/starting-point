@@ -1,6 +1,7 @@
 package com.startingpoint.backend.service;
 
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.api.io.TempDir;
 import org.springframework.mock.web.MockMultipartFile;
 
 import javax.sound.sampled.AudioFileFormat;
@@ -10,6 +11,8 @@ import javax.sound.sampled.AudioSystem;
 import java.io.ByteArrayInputStream;
 import java.io.ByteArrayOutputStream;
 import java.io.IOException;
+import java.nio.file.Files;
+import java.nio.file.Path;
 import java.util.List;
 import java.util.Map;
 import java.util.zip.ZipEntry;
@@ -105,6 +108,21 @@ class UploadServiceTest {
         UploadService uploadService = new UploadService();
 
         assertThrows(IllegalArgumentException.class, () -> uploadService.validateZip(zipFile));
+    }
+
+    @Test
+    void shouldSaveOnlyAcceptedWavFiles(@TempDir Path tempDir) throws IOException {
+        byte[] kick = wavBytes(48000, 24, 1);
+        MockMultipartFile zipFile = zipWithFiles(Map.of(
+                "Kick.wav", kick,
+                "notes.txt", new byte[] {1, 2, 3}));
+        UploadService uploadService = new UploadService();
+
+        List<String> files = uploadService.validateZip(zipFile);
+        uploadService.saveFiles(zipFile, files, tempDir);
+
+        assertArrayEquals(kick, Files.readAllBytes(tempDir.resolve("Kick.wav")));
+        assertFalse(Files.exists(tempDir.resolve("notes.txt")));
     }
 
     private byte[] wavBytes(float sampleRate, int bits, int channels) throws IOException {
