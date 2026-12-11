@@ -7,7 +7,7 @@ import org.junit.jupiter.api.Test;
 import java.util.List;
 import java.util.Map;
 
-import static org.junit.jupiter.api.Assertions.*;
+import static org.junit.jupiter.api.Assertions.assertEquals;
 
 class NamingServiceTest {
 
@@ -18,7 +18,7 @@ class NamingServiceTest {
         List<TrackMapping> mappings = List.of(
                 new TrackMapping("Kick.wav", InstrumentType.KICK_IN));
 
-        assertEquals(Map.of("Kick.wav", "01_Kick In.wav"), service.createOutputNames(mappings));
+        assertEquals(Map.of("Kick.wav", "01 Kick In.wav"), service.createOutputNames(mappings));
     }
 
     @Test
@@ -28,8 +28,8 @@ class NamingServiceTest {
                 new TrackMapping("Kick.wav", InstrumentType.KICK_IN));
 
         assertEquals(Map.of(
-                "Kick.wav", "01_Kick In.wav",
-                "Snare.wav", "02_Snare Top.wav"), service.createOutputNames(mappings));
+                "Kick.wav", "01 Kick In.wav",
+                "Snare.wav", "02 Snare Top.wav"), service.createOutputNames(mappings));
     }
 
     @Test
@@ -39,8 +39,8 @@ class NamingServiceTest {
                 new TrackMapping("OH R.wav", InstrumentType.OVERHEAD));
 
         assertEquals(Map.of(
-                "OH L.wav", "01_Overhead 1.wav",
-                "OH R.wav", "02_Overhead 2.wav"), service.createOutputNames(mappings));
+                "OH L.wav", "01 Overhead 1.wav",
+                "OH R.wav", "02 Overhead 2.wav"), service.createOutputNames(mappings));
     }
 
     @Test
@@ -50,8 +50,19 @@ class NamingServiceTest {
                 new TrackMapping("click.wav", InstrumentType.NONE));
 
         assertEquals(Map.of(
-                "Kick.wav", "01_Kick In.wav",
+                "Kick.wav", "01 Kick In.wav",
                 "click.wav", "click.wav"), service.createOutputNames(mappings));
+    }
+
+    @Test
+    void shouldPrefixNoneFileThatCollidesWithStandardName() {
+        List<TrackMapping> mappings = List.of(
+                new TrackMapping("Kick.wav", InstrumentType.KICK_IN),
+                new TrackMapping("01 kick in.wav", InstrumentType.NONE));
+
+        assertEquals(Map.of(
+                "Kick.wav", "01 Kick In.wav",
+                "01 kick in.wav", "Original 01 kick in.wav"), service.createOutputNames(mappings));
     }
 
 }
