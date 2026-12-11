@@ -10,5 +10,6 @@ public enum InstrumentType {
     ROOM,
     BASS,
     RHYTHM_GUITAR,
-    VOCALS
+    VOCALS,
+    NONE
 }
