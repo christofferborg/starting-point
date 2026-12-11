@@ -18,7 +18,7 @@ import java.util.zip.ZipInputStream;
 @Service
 public class UploadService {
 
-    List<String> validateZip(MultipartFile file) throws IOException {
+    public List<String> validateZip(MultipartFile file) throws IOException {
         if (file.isEmpty()) {
             throw new IllegalArgumentException("The uploaded file is empty.");
         }
@@ -47,7 +47,7 @@ public class UploadService {
         return acceptedFiles;
     }
 
-    void saveFiles(MultipartFile file, List<String> names, Path targetDir) throws IOException {
+    public void saveFiles(MultipartFile file, List<String> names, Path targetDir) throws IOException {
         try (ZipInputStream zip = new ZipInputStream(file.getInputStream())) {
             ZipEntry entry = zip.getNextEntry();
             while (entry != null) {

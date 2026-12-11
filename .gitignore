@@ -11,3 +11,5 @@
 # Environment files
 .env
 .env.*
+
+backend/data

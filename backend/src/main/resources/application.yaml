@@ -5,3 +5,5 @@ spring:
     multipart:
       max-file-size: 750MB
       max-request-size: 750MB
+starting-point:
+  storage-dir: data/uploads
