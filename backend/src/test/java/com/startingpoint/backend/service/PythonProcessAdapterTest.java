@@ -1,0 +1,32 @@
+package com.startingpoint.backend.service;
+
+import com.startingpoint.backend.model.InstrumentType;
+import org.junit.jupiter.api.Test;
+import org.junit.jupiter.api.io.TempDir;
+
+import java.nio.file.Files;
+import java.nio.file.Path;
+
+import static org.junit.jupiter.api.Assertions.*;
+
+class PythonProcessAdapterTest {
+
+    @Test
+    void shouldRunScriptAndProduceOutput(@TempDir Path tempDir) throws Exception {
+        Path script = tempDir.resolve("copy.py");
+        Files.writeString(script, """
+            import shutil, sys
+            shutil.copyfile(sys.argv[1], sys.argv[3])
+            """);
+
+        Path input = tempDir.resolve("in.wav");
+        Files.write(input, new byte[] {1, 2, 3});
+        Path output = tempDir.resolve("out.wav");
+
+        PythonProcessAdapter adapter = new PythonProcessAdapter("python3", script.toString(), 5);
+        adapter.process(input, InstrumentType.KICK_IN, output);
+
+        assertArrayEquals(new byte[] {1, 2, 3}, Files.readAllBytes(output));
+    }
+
+}
