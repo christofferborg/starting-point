@@ -55,7 +55,12 @@ public class JobService {
             if (mapping.instrument() == InstrumentType.NONE) {
                 Files.copy(input, output);
             } else {
-                pythonProcessAdapter.process(input, mapping.instrument(), output);
+                try {
+                    pythonProcessAdapter.process(input, mapping.instrument(), output);
+                } catch (DspFailedException e) {
+                    System.err.println(e.getMessage());
+                    Files.copy(input, outputDir.resolve(mapping.file()));
+                }
             }
         }
 
