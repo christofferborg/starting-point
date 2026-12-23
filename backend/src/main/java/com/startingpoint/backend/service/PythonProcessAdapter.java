@@ -52,5 +52,10 @@ public class PythonProcessAdapter {
             throw new DspFailedException(
                     "DSP failed for " + input.getFileName() + " (exit code " + exitCode + ")");
         }
+
+        if (!Files.exists(output)) {
+            throw new DspFailedException(
+                    "DSP reported success but wrote no output for " + input.getFileName());
+        }
     }
 }

@@ -69,4 +69,22 @@ class PythonProcessAdapterTest {
         assertFalse(Files.exists(output));
     }
 
+    @Test
+    void shouldThrowWhenScriptSucceedsButWritesNoOutput(@TempDir Path tempDir) throws Exception {
+        Path script = tempDir.resolve("nothing.py");
+        Files.writeString(script, """
+            import sys
+            sys.exit(0)
+            """);
+
+        Path input = tempDir.resolve("in.wav");
+        Files.write(input, new byte[] {1, 2, 3});
+        Path output = tempDir.resolve("out.wav");
+
+        PythonProcessAdapter adapter = new PythonProcessAdapter("python3", script.toString(), 5);
+
+        assertThrows(DspFailedException.class,
+                () -> adapter.process(input, InstrumentType.KICK_IN, output));
+    }
+
 }
