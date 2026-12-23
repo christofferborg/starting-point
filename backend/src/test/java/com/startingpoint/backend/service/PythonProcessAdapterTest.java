@@ -49,4 +49,24 @@ class PythonProcessAdapterTest {
         assertFalse(Files.exists(output));
     }
 
+    @Test
+    void shouldStopScriptAndDeletePartialOutputOnTimeout(@TempDir Path tempDir) throws Exception {
+        Path script = tempDir.resolve("hang.py");
+        Files.writeString(script, """
+            import sys, time
+            open(sys.argv[3], "wb").write(b"half")
+            time.sleep(30)
+            """);
+
+        Path input = tempDir.resolve("in.wav");
+        Files.write(input, new byte[] {1, 2, 3});
+        Path output = tempDir.resolve("out.wav");
+
+        PythonProcessAdapter adapter = new PythonProcessAdapter("python3", script.toString(), 1);
+
+        assertThrows(DspFailedException.class,
+                () -> adapter.process(input, InstrumentType.KICK_IN, output));
+        assertFalse(Files.exists(output));
+    }
+
 }

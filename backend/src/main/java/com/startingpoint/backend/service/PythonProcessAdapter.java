@@ -7,6 +7,7 @@ import org.springframework.stereotype.Service;
 import java.io.IOException;
 import java.nio.file.Files;
 import java.nio.file.Path;
+import java.util.concurrent.TimeUnit;
 
 @Service
 public class PythonProcessAdapter {
@@ -34,7 +35,17 @@ public class PythonProcessAdapter {
         builder.inheritIO();
 
         Process process = builder.start();
-        int exitCode = process.waitFor();
+        boolean finished = process.waitFor(timeoutSeconds, TimeUnit.SECONDS);
+
+        if (!finished) {
+            process.destroyForcibly();
+            process.waitFor();
+            Files.deleteIfExists(output);
+            throw new DspFailedException(
+                    "DSP timed out for " + input.getFileName() + " after " + timeoutSeconds + " seconds");
+        }
+
+        int exitCode = process.exitValue();
 
         if (exitCode != 0) {
             Files.deleteIfExists(output);
