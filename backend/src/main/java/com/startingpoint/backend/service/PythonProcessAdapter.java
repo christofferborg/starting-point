@@ -5,6 +5,7 @@ import org.springframework.beans.factory.annotation.Value;
 import org.springframework.stereotype.Service;
 
 import java.io.IOException;
+import java.nio.file.Files;
 import java.nio.file.Path;
 
 @Service
@@ -33,6 +34,12 @@ public class PythonProcessAdapter {
         builder.inheritIO();
 
         Process process = builder.start();
-        process.waitFor();
+        int exitCode = process.waitFor();
+
+        if (exitCode != 0) {
+            Files.deleteIfExists(output);
+            throw new DspFailedException(
+                    "DSP failed for " + input.getFileName() + " (exit code " + exitCode + ")");
+        }
     }
 }

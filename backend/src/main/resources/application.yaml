@@ -7,3 +7,6 @@ spring:
       max-request-size: 750MB
 starting-point:
   storage-dir: data/uploads
+  python-command: python3
+  dsp-script: dsp/process.py
+  dsp-timeout-seconds: 300

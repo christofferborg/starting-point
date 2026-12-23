@@ -29,4 +29,24 @@ class PythonProcessAdapterTest {
         assertArrayEquals(new byte[] {1, 2, 3}, Files.readAllBytes(output));
     }
 
+    @Test
+    void shouldThrowAndDeletePartialOutputWhenScriptFails(@TempDir Path tempDir) throws Exception {
+        Path script = tempDir.resolve("fail.py");
+        Files.writeString(script, """
+            import sys
+            open(sys.argv[3], "wb").write(b"half")
+            sys.exit(1)
+            """);
+
+        Path input = tempDir.resolve("in.wav");
+        Files.write(input, new byte[] {1, 2, 3});
+        Path output = tempDir.resolve("out.wav");
+
+        PythonProcessAdapter adapter = new PythonProcessAdapter("python3", script.toString(), 5);
+
+        assertThrows(DspFailedException.class,
+                () -> adapter.process(input, InstrumentType.KICK_IN, output));
+        assertFalse(Files.exists(output));
+    }
+
 }
